@@ -1,0 +1,220 @@
+/* Give the two Bluebird menus some breathing room as a group. */
+#adminmenu > #menu-posts-bbe_suite {
+    margin-top: 16px;
+}
+
+#adminmenu > #toplevel_page_bbe-bookings {
+    margin-top: 8px;
+    margin-bottom: 16px;
+}
+
+/* The tint follows the text color when supported, with a simple fallback. */
+#adminmenu {
+    --bbe-menu-highlight: rgba(255, 255, 255, 0.15);
+}
+
+@supports (background-color: color-mix(in srgb, currentColor 15%, transparent)) {
+    #adminmenu {
+        --bbe-menu-highlight: color-mix(in srgb, currentColor 15%, transparent);
+    }
+}
+
+body.admin-color-light #adminmenu {
+    --bbe-menu-highlight: rgba(0, 0, 0, 0.15);
+}
+
+/* Keep sufficient contrast against the coffee scheme's lighter text. */
+body.admin-color-coffee #adminmenu {
+    --bbe-menu-highlight: rgba(255, 255, 255, 0.12);
+}
+
+/* Darken lighter palettes so the highlight does not reduce text contrast. */
+body.admin-color-blue #adminmenu {
+    --bbe-menu-highlight: rgba(0, 0, 0, 0.28);
+}
+
+body.admin-color-ocean #adminmenu,
+body.admin-color-sunrise #adminmenu {
+    --bbe-menu-highlight: rgba(0, 0, 0, 0.25);
+}
+
+/*
+ * Tint inactive items, including menus opened without being selected. Active,
+ * hovered and focused items keep their native WordPress backgrounds.
+ */
+#adminmenu #menu-posts-bbe_suite:not(.wp-has-current-submenu):not(.current):not(.opensub):not(:hover):not(:focus-within) > a.menu-top:not(.wp-has-current-submenu):not(.current),
+#adminmenu #toplevel_page_bbe-bookings:not(.wp-has-current-submenu):not(.current):not(.opensub):not(:hover):not(:focus-within) > a.menu-top:not(.wp-has-current-submenu):not(.current) {
+    background-color: rgba(255, 255, 255, 0.15);
+    background-color: var(--bbe-menu-highlight, rgba(255, 255, 255, 0.15));
+}
+
+/* Use an outline where forced colors suppress background tints. */
+@media (forced-colors: active) {
+    #adminmenu #menu-posts-bbe_suite:not(.wp-has-current-submenu):not(.current):not(.opensub):not(:hover):not(:focus-within) > a.menu-top:not(.wp-has-current-submenu):not(.current),
+    #adminmenu #toplevel_page_bbe-bookings:not(.wp-has-current-submenu):not(.current):not(.opensub):not(:hover):not(:focus-within) > a.menu-top:not(.wp-has-current-submenu):not(.current) {
+        outline: 1px solid currentColor;
+        outline-offset: -1px;
+    }
+}
+
+#adminmenu #menu-posts-bbe_suite > a.menu-top,
+#adminmenu #toplevel_page_bbe-bookings > a.menu-top {
+    position: relative;
+}
+
+/* An inset-safe border keeps WordPress's focus rings and submenu arrows. */
+#adminmenu #menu-posts-bbe_suite > a.menu-top::before,
+#adminmenu #toplevel_page_bbe-bookings > a.menu-top::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    box-sizing: border-box;
+    border: 2px solid #2c3b91;
+    border-color: var(--bbe-menu-brand, #2c3b91);
+    border-radius: 3px;
+    /* A subtle outer edge keeps dark brand colours visible on dark menus. */
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.3);
+    box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 30%, transparent);
+    pointer-events: none;
+}
+
+/* Both WordPress 7.2's SVG wrapper and older Dashicons follow menu text. */
+#adminmenu #menu-posts-bbe_suite > a.menu-top .wp-menu-image,
+#adminmenu #toplevel_page_bbe-bookings > a.menu-top .wp-menu-image,
+#adminmenu #menu-posts-bbe_suite > a.menu-top .wp-menu-image::before,
+#adminmenu #toplevel_page_bbe-bookings > a.menu-top .wp-menu-image::before {
+    color: inherit;
+}
+
+/* Quiet blue and gold accents complement the existing brand-colored borders. */
+#adminmenu {
+    --bbe-icon-blue: #9bdcf4;
+    --bbe-icon-gold: #f7d08f;
+    --bbe-icon-active-blue: #9bdcf4;
+    --bbe-icon-active-gold: #f7d08f;
+}
+
+body.admin-color-light #adminmenu {
+    --bbe-icon-blue: #285c76;
+    --bbe-icon-gold: #805a2e;
+}
+
+/* Blend with the menu text so the colors adapt to WordPress color schemes. */
+@supports (color: color-mix(in srgb, currentColor 60%, #12b7ec)) {
+    #adminmenu,
+    body.admin-color-light #adminmenu {
+        --bbe-icon-blue: color-mix(in srgb, currentColor 60%, #12b7ec);
+        --bbe-icon-gold: color-mix(in srgb, currentColor 60%, #f3a92d);
+        --bbe-icon-active-blue: color-mix(in srgb, currentColor 60%, #12b7ec);
+        --bbe-icon-active-gold: color-mix(in srgb, currentColor 60%, #f3a92d);
+    }
+}
+
+/* Before WordPress 7.1 these schemes used lighter active backgrounds. */
+body.bbe-legacy-menu-colors.admin-color-light #adminmenu,
+body.bbe-legacy-menu-colors.admin-color-coffee #adminmenu,
+body.bbe-legacy-menu-colors.admin-color-ectoplasm #adminmenu,
+body.bbe-legacy-menu-colors.admin-color-midnight #adminmenu,
+body.bbe-legacy-menu-colors.admin-color-ocean #adminmenu,
+body.bbe-legacy-menu-colors.admin-color-sunrise #adminmenu {
+    --bbe-icon-active-blue: #092f54;
+    --bbe-icon-active-gold: #4b2a05;
+}
+
+#adminmenu #menu-posts-bbe_suite.wp-has-current-submenu > a.menu-top .wp-menu-image,
+#adminmenu #menu-posts-bbe_suite.current > a.menu-top .wp-menu-image,
+#adminmenu #menu-posts-bbe_suite.opensub > a.menu-top .wp-menu-image,
+#adminmenu #menu-posts-bbe_suite:hover > a.menu-top .wp-menu-image,
+#adminmenu #menu-posts-bbe_suite > a.menu-top:focus .wp-menu-image,
+#adminmenu #toplevel_page_bbe-bookings.wp-has-current-submenu > a.menu-top .wp-menu-image,
+#adminmenu #toplevel_page_bbe-bookings.current > a.menu-top .wp-menu-image,
+#adminmenu #toplevel_page_bbe-bookings.opensub > a.menu-top .wp-menu-image,
+#adminmenu #toplevel_page_bbe-bookings:hover > a.menu-top .wp-menu-image,
+#adminmenu #toplevel_page_bbe-bookings > a.menu-top:focus .wp-menu-image {
+    --bbe-icon-blue: var(--bbe-icon-active-blue);
+    --bbe-icon-gold: var(--bbe-icon-active-gold);
+}
+
+/* WordPress 7.2 renders our registered icons as actual inline SVGs. */
+#adminmenu #menu-posts-bbe_suite > a.menu-top .wp-menu-image.svg-icon svg,
+#adminmenu #toplevel_page_bbe-bookings > a.menu-top .wp-menu-image.svg-icon svg {
+    fill: none;
+    pointer-events: none;
+}
+
+#adminmenu #menu-posts-bbe_suite > a.menu-top .wp-menu-image.svg-icon svg path:first-of-type,
+#adminmenu #toplevel_page_bbe-bookings > a.menu-top .wp-menu-image.svg-icon svg path:nth-of-type(2) {
+    stroke: var(--bbe-icon-blue);
+}
+
+#adminmenu #menu-posts-bbe_suite > a.menu-top .wp-menu-image.svg-icon svg path:nth-of-type(2),
+#adminmenu #toplevel_page_bbe-bookings > a.menu-top .wp-menu-image.svg-icon svg path:first-of-type {
+    stroke: var(--bbe-icon-gold);
+}
+
+/*
+ * Older WordPress versions use the same bundled SVGs as CSS masks. If masks
+ * or inline styles are unavailable, the original Dashicons remain visible.
+ */
+@supports (mask-image: linear-gradient(#000, #000)) or (-webkit-mask-image: linear-gradient(#000, #000)) {
+    #adminmenu #menu-posts-bbe_suite > a.menu-top .wp-menu-image.dashicons-building::before,
+    #adminmenu #toplevel_page_bbe-bookings > a.menu-top .wp-menu-image.dashicons-calendar-alt::before {
+        display: inline-block;
+        box-sizing: border-box;
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        margin: 5px auto;
+        font-size: 20px;
+        line-height: 24px;
+        pointer-events: none;
+        -webkit-mask-position: center;
+        mask-position: center;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+    }
+
+    #adminmenu #menu-posts-bbe_suite > a.menu-top .wp-menu-image.dashicons-building::before {
+        content: var(--bbe-suites-content, "\f512");
+        background-image: var(--bbe-suites-paint, none);
+        -webkit-mask-image: var(--bbe-suites-mask, none);
+        mask-image: var(--bbe-suites-mask, none);
+    }
+
+    #adminmenu #toplevel_page_bbe-bookings > a.menu-top .wp-menu-image.dashicons-calendar-alt::before {
+        content: var(--bbe-bookings-content, "\f508");
+        background-image: var(--bbe-bookings-paint, none);
+        -webkit-mask-image: var(--bbe-bookings-mask, none);
+        mask-image: var(--bbe-bookings-mask, none);
+    }
+}
+
+/* Masks and background gradients may be suppressed in forced-color modes. */
+@media (forced-colors: active) {
+    #adminmenu #menu-posts-bbe_suite > a.menu-top .wp-menu-image.svg-icon svg path:first-of-type,
+    #adminmenu #menu-posts-bbe_suite > a.menu-top .wp-menu-image.svg-icon svg path:nth-of-type(2),
+    #adminmenu #toplevel_page_bbe-bookings > a.menu-top .wp-menu-image.svg-icon svg path:first-of-type,
+    #adminmenu #toplevel_page_bbe-bookings > a.menu-top .wp-menu-image.svg-icon svg path:nth-of-type(2) {
+        stroke: currentColor;
+    }
+
+    #adminmenu #menu-posts-bbe_suite > a.menu-top .wp-menu-image.dashicons-building::before,
+    #adminmenu #toplevel_page_bbe-bookings > a.menu-top .wp-menu-image.dashicons-calendar-alt::before {
+        background-image: none;
+        -webkit-mask-image: none;
+        mask-image: none;
+    }
+
+    #adminmenu #menu-posts-bbe_suite > a.menu-top .wp-menu-image.dashicons-building::before {
+        content: "\f512";
+    }
+
+    #adminmenu #toplevel_page_bbe-bookings > a.menu-top .wp-menu-image.dashicons-calendar-alt::before {
+        content: "\f508";
+    }
+}
