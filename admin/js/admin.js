@@ -56,6 +56,26 @@
         }
     });
 
+    $(document).on('click', '.bbe-calendar-sync-now', function () {
+        var $button = $(this);
+        var $result = $button.siblings('.bbe-calendar-sync-result');
+        $result.removeClass('is-ok is-error').text('');
+        busy($button, t('syncing', 'Syncing…'));
+
+        post('bbe_sync_suite_calendars', { suite_id: $button.data('suite-id') })
+            .done(function (res) {
+                var data = res && res.data ? res.data : {};
+                $result.addClass('is-ok').text(data.message || t('error', 'Something went wrong.'));
+            })
+            .fail(function (xhr) {
+                var data = xhr.responseJSON && xhr.responseJSON.data ? xhr.responseJSON.data : {};
+                $result.addClass('is-error').text(data.message || t('error', 'Something went wrong.'));
+            })
+            .always(function () {
+                unbusy($button);
+            });
+    });
+
     /* ------------------------------------------------------------------ modal */
 
     function openModal(html) {

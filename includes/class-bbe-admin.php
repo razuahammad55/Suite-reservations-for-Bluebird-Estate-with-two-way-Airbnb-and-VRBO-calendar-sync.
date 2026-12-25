@@ -207,6 +207,7 @@ class BBE_Admin {
                 'noMedia'         => __('The media library is not available on this screen.', 'bluebird-booking'),
                 'rateRequired'    => __('Please enter a nightly rate before publishing this suite.', 'bluebird-booking'),
                 'overlap'         => __('These dates overlap an existing booking. Block anyway?', 'bluebird-booking'),
+                'syncing'         => __('Syncing calendars…', 'bluebird-booking'),
             ),
         ));
     }
@@ -310,15 +311,47 @@ class BBE_Admin {
         }
 
         $message = '';
+        $message_is_error = false;
         if (isset($_POST['bbe_sync_calendars'])) {
             check_admin_referer('bbe_calendar_sync', 'bbe_calendar_sync_nonce');
-            $this->plugin->calendar_sync->sync_all();
-            $message = __('Calendar synchronization completed.', 'bluebird-booking');
+            $sync_results = $this->plugin->calendar_sync->sync_all();
+            $total = 0;
+            $succeeded = 0;
+            foreach ($sync_results as $property_results) {
+                foreach ($property_results as $result) {
+                    if (isset($result['success'])) {
+                        $total++;
+                        $succeeded += $result['success'] ? 1 : 0;
+                    }
+                }
+            }
+            $message_is_error = $total === 0 || $succeeded < $total;
+            if ($total === 0) {
+                $message = __('No import calendar URLs are configured.', 'bluebird-booking');
+            } else {
+                $message = sprintf(
+                    /* translators: 1: successful feed count, 2: total feed count */
+                    __('Calendar sync finished: %1$d of %2$d import feeds updated.', 'bluebird-booking'),
+                    $succeeded,
+                    $total
+                );
+            }
+        }
+
+        if (isset($_POST['bbe_save_calendar_sync_settings'])) {
+            check_admin_referer('bbe_calendar_sync_settings', 'bbe_calendar_sync_settings_nonce');
+            $settings = $this->plugin->settings->get_all();
+            $settings['calendar_sync_interval'] = isset($_POST['calendar_sync_interval'])
+                ? intval(wp_unslash($_POST['calendar_sync_interval']))
+                : 15;
+            $this->plugin->settings->save_settings($settings);
+            $message = __('Automatic import interval saved.', 'bluebird-booking');
         }
 
         $properties = $this->plugin->properties->get_all();
         $last_sync = get_option('bbe_calendar_last_sync', '');
         $sync_results = get_option('bbe_calendar_last_sync_results', array());
+        $sync_interval = $this->plugin->calendar_sync->get_sync_interval();
         include BBE_PLUGIN_DIR . 'admin/views/calendar-sync.php';
     }
 
@@ -335,6 +368,39 @@ class BBE_Admin {
         if (!current_user_can('manage_options')) {
             wp_send_json_error(array('message' => __('Permission denied.', 'bluebird-booking')));
         }
+    }
+
+    /**
+     * AJAX: synchronise the import calendars for one suite immediately.
+     */
+    public function ajax_sync_suite_calendars() {
+        $this->ajax_guard();
+
+        $post_id = isset($_POST['suite_id']) ? intval($_POST['suite_id']) : 0;
+        if (!$post_id || get_post_type($post_id) !== BBE_POST_TYPE || !current_user_can('edit_post', $post_id)) {
+            wp_send_json_error(array('message' => __('You cannot sync this suite.', 'bluebird-booking')));
+        }
+
+        $results = $this->plugin->calendar_sync->sync_property($post_id);
+        $total = 0;
+        $succeeded = 0;
+        $details = array();
+        foreach ($results as $source => $result) {
+            if ($source === '_error') {
+                $details[] = $result['message'];
+                continue;
+            }
+            $total++;
+            $succeeded += $result['success'] ? 1 : 0;
+            $details[] = sprintf('%s: %s', $source, $result['message']);
+        }
+
+        $message = implode(' ', $details);
+        $response = array('message' => $message, 'results' => $results);
+        if ($total === 0 || $succeeded < $total) {
+            wp_send_json_error($response);
+        }
+        wp_send_json_success($response);
     }
 
     /**

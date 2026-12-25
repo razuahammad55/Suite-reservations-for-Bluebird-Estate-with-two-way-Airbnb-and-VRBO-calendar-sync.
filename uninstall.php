@@ -19,6 +19,7 @@ global $wpdb;
 $options = array(
     'bbe_settings',
     'bbe_suite_slug_cache',
+    'bbe_calendar_rewrite_version',
     'bbe_db_version', // Cleanup for installations that tested the removed schema.
 );
 

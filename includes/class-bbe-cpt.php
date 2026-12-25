@@ -294,14 +294,16 @@ class BBE_CPT {
 
         $airbnb = get_post_meta($post->ID, self::META_AIRBNB_IMPORT_URL, true);
         $vrbo = get_post_meta($post->ID, self::META_VRBO_IMPORT_URL, true);
-        $export_url = $this->plugin->calendar_sync
+        $published = get_post_status($post->ID) === 'publish';
+        $export_url = $published && $this->plugin->calendar_sync
             ? $this->plugin->calendar_sync->get_export_url($post->ID)
-            : add_query_arg('bbe_ical', $post->ID, home_url('/'));
+            : '';
         ?>
         <div class="bbe-mb bbe-mb-calendar">
             <div class="bbe-mb-grid">
                 <div class="bbe-mb-field bbe-mb-field-wide">
                     <label for="bbe_calendar_export_url"><?php esc_html_e('Export URL', 'bluebird-booking'); ?></label>
+                    <?php if ($published && $export_url) : ?>
                     <div class="bbe-calendar-url">
                         <input type="url" id="bbe_calendar_export_url" readonly
                                value="<?php echo esc_attr($export_url); ?>">
@@ -311,6 +313,9 @@ class BBE_CPT {
                         </button>
                     </div>
                     <p class="bbe-mb-help"><?php esc_html_e('Add this URL to Airbnb or Vrbo to export this suite’s Bluebird bookings.', 'bluebird-booking'); ?></p>
+                    <?php else : ?>
+                    <p class="bbe-mb-help"><?php esc_html_e('Publish this suite to generate its export URL.', 'bluebird-booking'); ?></p>
+                    <?php endif; ?>
                 </div>
 
                 <div class="bbe-mb-field">
@@ -326,6 +331,15 @@ class BBE_CPT {
                            class="widefat" value="<?php echo esc_attr($vrbo); ?>"
                            placeholder="https://www.vrbo.com/icalendar/...">
                 </div>
+                <?php if ($this->plugin->properties->get_by_post_id($post->ID) && ($airbnb || $vrbo)) : ?>
+                    <div class="bbe-mb-field bbe-mb-field-wide">
+                        <button type="button" class="button bbe-calendar-sync-now"
+                                data-suite-id="<?php echo esc_attr($post->ID); ?>">
+                            <?php esc_html_e('Sync calendars now', 'bluebird-booking'); ?>
+                        </button>
+                        <span class="bbe-calendar-sync-result" role="status" aria-live="polite"></span>
+                    </div>
+                <?php endif; ?>
             </div>
         </div>
         <?php

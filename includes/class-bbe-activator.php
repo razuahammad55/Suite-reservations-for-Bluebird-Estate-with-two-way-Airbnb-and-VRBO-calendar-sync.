@@ -120,6 +120,7 @@ class BBE_Activator {
             'max_advance_days'         => 365,
             'min_stay_nights'          => 1,
             'max_stay_nights'          => 30,
+            'calendar_sync_interval'   => 15,
             'same_day_turnover'        => 1,
             'currency_symbol'          => '$',
             'auto_append_calendar'     => 1,

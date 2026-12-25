@@ -13,6 +13,7 @@ class BBE_Calendar_Sync {
 
     const META_AIRBNB = '_bbe_airbnb_import_url';
     const META_VRBO = '_bbe_vrbo_import_url';
+    const META_EXPORT_TOKEN = '_bbe_calendar_export_token';
     const CRON_HOOK = 'bbe_calendar_sync';
 
     private $plugin;
@@ -20,39 +21,95 @@ class BBE_Calendar_Sync {
     public function __construct($plugin) {
         $this->plugin = $plugin;
 
+        add_filter('cron_schedules', array($this, 'add_cron_schedule'));
         add_action('init', array($this, 'register_rewrite'));
         add_action('template_redirect', array($this, 'serve_export'));
         add_filter('query_vars', array($this, 'add_query_vars'));
         add_action('init', array($this, 'schedule_sync'));
+        add_action('update_option_bbe_settings', array($this, 'reschedule_sync'), 10, 2);
         add_action(self::CRON_HOOK, array($this, 'sync_all'));
     }
 
     public function register_rewrite() {
         add_rewrite_rule('^bbe-ical/([^/]+)/?$', 'index.php?bbe_ical=$matches[1]', 'top');
+        add_rewrite_rule('^calendar/([a-f0-9]{40})\.ics$', 'index.php?bbe_ical_token=$matches[1]', 'top');
+
+        if (get_option('bbe_calendar_rewrite_version') !== 1) {
+            update_option('bbe_calendar_rewrite_version', 1, false);
+            flush_rewrite_rules(false);
+        }
     }
 
     public function add_query_vars($vars) {
         $vars[] = 'bbe_ical';
+        $vars[] = 'bbe_ical_token';
         return $vars;
     }
 
+    public function add_cron_schedule($schedules) {
+        $minutes = $this->get_sync_interval();
+        $key = 'bbe_every_' . $minutes . '_minutes';
+        $schedules[$key] = array(
+            'interval' => $minutes * MINUTE_IN_SECONDS,
+            'display' => sprintf(__('Every %d minutes', 'bluebird-booking'), $minutes),
+        );
+        return $schedules;
+    }
+
     public function schedule_sync() {
-        if (!wp_next_scheduled(self::CRON_HOOK)) {
-            wp_schedule_event(time() + 300, 'hourly', self::CRON_HOOK);
+        $schedule = 'bbe_every_' . $this->get_sync_interval() . '_minutes';
+        if (wp_get_schedule(self::CRON_HOOK) === $schedule) {
+            return;
         }
+
+        wp_clear_scheduled_hook(self::CRON_HOOK);
+        wp_schedule_event(time() + 60, $schedule, self::CRON_HOOK);
+    }
+
+    public function reschedule_sync($old_value, $new_value) {
+        $this->schedule_sync();
+    }
+
+    public function get_sync_interval() {
+        $interval = intval($this->plugin->settings->get('calendar_sync_interval', 15));
+        return in_array($interval, array(5, 10, 15, 30), true) ? $interval : 15;
     }
 
     public function get_export_url($post_id) {
         $post_id = intval($post_id);
-        $property = $post_id ? $this->plugin->properties->get_by_post_id($post_id) : null;
-        $slug = $property ? $property->slug : ($post_id ? get_post_field('post_name', $post_id) : '');
-        if ($slug) {
-            return home_url('/bbe-ical/' . rawurlencode($slug) . '/');
+        if (!$post_id || get_post_status($post_id) !== 'publish') {
+            return '';
         }
-        return add_query_arg('bbe_ical', $post_id, home_url('/'));
+
+        $token = get_post_meta($post_id, self::META_EXPORT_TOKEN, true);
+        if (!is_string($token) || !preg_match('/^[a-f0-9]{40}$/', $token)) {
+            $token = bin2hex(random_bytes(20));
+            update_post_meta($post_id, self::META_EXPORT_TOKEN, $token);
+        }
+
+        return home_url('/calendar/' . $token . '.ics');
     }
 
     public function serve_export() {
+        $token = get_query_var('bbe_ical_token');
+        if (is_string($token) && preg_match('/^[a-f0-9]{40}$/', $token)) {
+            $posts = get_posts(array(
+                'post_type' => BBE_POST_TYPE,
+                'post_status' => 'publish',
+                'meta_key' => self::META_EXPORT_TOKEN,
+                'meta_value' => $token,
+                'posts_per_page' => 1,
+                'fields' => 'ids',
+                'no_found_rows' => true,
+            ));
+            $post_id = !empty($posts) ? intval($posts[0]) : 0;
+            $property = $post_id ? $this->plugin->properties->get_by_post_id($post_id) : null;
+            if (!$property) {
+                wp_die(esc_html__('Calendar not found.', 'bluebird-booking'), '', array('response' => 404));
+            }
+            $this->output_export($property);
+        }
+
         $suite = get_query_var('bbe_ical');
         if (!$suite) {
             $suite = isset($_GET['bbe_ical']) ? sanitize_text_field(wp_unslash($_GET['bbe_ical'])) : '';
@@ -72,6 +129,10 @@ class BBE_Calendar_Sync {
             wp_die(esc_html__('Calendar not found.', 'bluebird-booking'), '', array('response' => 404));
         }
 
+        $this->output_export($property);
+    }
+
+    private function output_export($property) {
         $start = gmdate('Y-m-d', strtotime('-1 year'));
         $end = gmdate('Y-m-d', strtotime('+2 years'));
         $bookings = $this->plugin->db->get_bookings_in_range($start, $end, $property->id);
@@ -137,15 +198,7 @@ class BBE_Calendar_Sync {
         $properties = $this->plugin->properties->get_all();
 
         foreach ($properties as $property) {
-            $airbnb = get_post_meta($property->post_id, self::META_AIRBNB, true);
-            $vrbo = get_post_meta($property->post_id, self::META_VRBO, true);
-
-            foreach (array('Airbnb' => $airbnb, 'Vrbo' => $vrbo) as $source => $url) {
-                if (!$url) {
-                    continue;
-                }
-                $results[$property->id][$source] = $this->sync_source($property, $source, $url);
-            }
+            $results[$property->id] = $this->sync_property_feeds($property);
         }
 
         update_option('bbe_calendar_last_sync', current_time('mysql'), false);
@@ -153,8 +206,50 @@ class BBE_Calendar_Sync {
         return $results;
     }
 
+    public function sync_property($post_id) {
+        $property = $this->plugin->properties->get_by_post_id(intval($post_id));
+        if (!$property) {
+            return array('_error' => array(
+                'success' => false,
+                'message' => __('Suite not found.', 'bluebird-booking'),
+            ));
+        }
+
+        $results = $this->sync_property_feeds($property, true);
+        $all_results = get_option('bbe_calendar_last_sync_results', array());
+        $all_results[$property->id] = $results;
+        update_option('bbe_calendar_last_sync', current_time('mysql'), false);
+        update_option('bbe_calendar_last_sync_results', $all_results, false);
+        return $results;
+    }
+
+    private function sync_property_feeds($property, $include_no_feeds_error = false) {
+        $results = array();
+        $airbnb = get_post_meta($property->post_id, self::META_AIRBNB, true);
+        $vrbo = get_post_meta($property->post_id, self::META_VRBO, true);
+
+        foreach (array('Airbnb' => $airbnb, 'Vrbo' => $vrbo) as $source => $url) {
+            if ($url) {
+                $results[$source] = $this->sync_source($property, $source, $url);
+            }
+        }
+
+        if (empty($results) && $include_no_feeds_error) {
+            $results['_error'] = array(
+                'success' => false,
+                'message' => __('No import calendar URLs are configured for this suite.', 'bluebird-booking'),
+            );
+        }
+
+        return $results;
+    }
+
     private function sync_source($property, $source, $url) {
-        $response = wp_safe_remote_get($url, array('timeout' => 20));
+        $response = wp_safe_remote_get($url, array(
+            'timeout' => 30,
+            'blocking' => true,
+            'headers' => array('Accept' => 'text/calendar, text/plain;q=0.9, */*;q=0.8'),
+        ));
         if (is_wp_error($response)) {
             return array('success' => false, 'message' => $response->get_error_message());
         }
@@ -167,8 +262,8 @@ class BBE_Calendar_Sync {
         $body = wp_remote_retrieve_body($response);
         $events = $this->parse_ical_events($body);
         if (
-            strpos($body, 'BEGIN:VCALENDAR') === false
-            || strpos($body, 'END:VCALENDAR') === false
+            stripos($body, 'BEGIN:VCALENDAR') === false
+            || stripos($body, 'END:VCALENDAR') === false
         ) {
             return array('success' => false, 'message' => __('Invalid iCalendar response.', 'bluebird-booking'));
         }
@@ -219,13 +314,13 @@ class BBE_Calendar_Sync {
                 continue;
             }
             if ($line === 'END:VEVENT') {
-                if ($event) {
+                if ($event !== null) {
                     $events[] = $event;
                 }
                 $event = null;
                 continue;
             }
-            if (!$event) {
+            if ($event === null) {
                 continue;
             }
 

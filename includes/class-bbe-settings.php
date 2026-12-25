@@ -45,6 +45,7 @@ class BBE_Settings {
             'max_advance_days'         => 365,
             'min_stay_nights'          => 1,
             'max_stay_nights'          => 30,
+            'calendar_sync_interval'   => 15,
             'same_day_turnover'        => 1,
             'currency_symbol'          => '$',
             'auto_append_calendar'     => 1,
@@ -124,6 +125,11 @@ class BBE_Settings {
                     $sanitized[$key] = max(0, intval($value));
                     break;
 
+                case 'calendar_sync_interval':
+                    $interval = intval($value);
+                    $sanitized[$key] = in_array($interval, array(5, 10, 15, 30), true) ? $interval : 15;
+                    break;
+
                 case 'calendar_start_month':
                     $sanitized[$key] = in_array($value, array('current', 'next'), true) ? $value : 'current';
                     break;
@@ -168,6 +174,7 @@ class BBE_Settings {
         return array(
             'min_advance_days',
             'max_advance_days',
+            'calendar_sync_interval',
         );
     }
 

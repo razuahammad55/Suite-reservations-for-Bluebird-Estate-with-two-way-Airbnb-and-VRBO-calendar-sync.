@@ -811,6 +811,15 @@
 .bbe-result.is-ok { color: var(--bbe-ok); }
 .bbe-result.is-error { color: var(--bbe-danger); }
 
+.bbe-calendar-sync-result {
+    display: inline-block;
+    margin-left: 8px;
+    font-size: 13px;
+}
+
+.bbe-calendar-sync-result.is-ok { color: #2f7d6d; }
+.bbe-calendar-sync-result.is-error { color: #b4462f; }
+
 /* ---------------------------------------------------- suite editor metabox */
 
 /*

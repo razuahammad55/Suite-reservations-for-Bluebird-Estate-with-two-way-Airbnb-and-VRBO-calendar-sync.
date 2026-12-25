@@ -6,6 +6,8 @@
  * @var string $last_sync
  * @var array $sync_results
  * @var string $message
+ * @var bool $message_is_error
+ * @var int $sync_interval
  *
  * @package Bluebird_Booking
  */
@@ -23,7 +25,7 @@ if (!defined('ABSPATH')) {
     </div>
 
     <?php if ($message !== '') : ?>
-        <div class="notice notice-success is-dismissible"><p><?php echo esc_html($message); ?></p></div>
+        <div class="notice <?php echo $message_is_error ? 'notice-warning' : 'notice-success'; ?> is-dismissible"><p><?php echo esc_html($message); ?></p></div>
     <?php endif; ?>
 
     <div class="bbe-card">
@@ -48,6 +50,30 @@ if (!defined('ABSPATH')) {
                 </button>
             </form>
         </div>
+    </div>
+
+    <div class="bbe-card">
+        <form method="post" action="" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <?php wp_nonce_field('bbe_calendar_sync_settings', 'bbe_calendar_sync_settings_nonce'); ?>
+            <label for="bbe-calendar-sync-interval"><?php esc_html_e('Automatic import refresh', 'bluebird-booking'); ?></label>
+            <select id="bbe-calendar-sync-interval" name="calendar_sync_interval">
+                <?php foreach (array(5, 10, 15, 30) as $minutes) : ?>
+                    <option value="<?php echo esc_attr($minutes); ?>" <?php selected($sync_interval, $minutes); ?>>
+                        <?php
+                        printf(
+                            /* translators: %d: minutes */
+                            esc_html__('%d minutes', 'bluebird-booking'),
+                            $minutes
+                        );
+                        ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+            <button type="submit" name="bbe_save_calendar_sync_settings" value="1" class="button">
+                <?php esc_html_e('Save interval', 'bluebird-booking'); ?>
+            </button>
+            <p class="description" style="margin:0;"><?php esc_html_e('Airbnb and Vrbo feeds are fetched and availability is updated on this schedule.', 'bluebird-booking'); ?></p>
+        </form>
     </div>
 
     <div class="bbe-card" style="overflow-x:auto;">
