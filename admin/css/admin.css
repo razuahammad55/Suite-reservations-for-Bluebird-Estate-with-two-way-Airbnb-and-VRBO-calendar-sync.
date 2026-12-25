@@ -849,6 +849,21 @@
     grid-column: 1 / -1;
 }
 
+.bbe-calendar-url {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+}
+
+.bbe-calendar-url input {
+    flex: 1 1 auto;
+}
+
+.bbe-calendar-url .button {
+    flex: 0 0 auto;
+    height: 36px;
+}
+
 .bbe-mb-field > label,
 .bbe-mb-label {
     display: block;

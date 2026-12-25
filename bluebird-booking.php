@@ -68,6 +68,7 @@ require_once BBE_PLUGIN_DIR . 'includes/class-bbe-notifications.php';
 require_once BBE_PLUGIN_DIR . 'includes/class-bbe-settings.php';
 require_once BBE_PLUGIN_DIR . 'includes/class-bbe-admin.php';
 require_once BBE_PLUGIN_DIR . 'includes/class-bbe-frontend.php';
+require_once BBE_PLUGIN_DIR . 'includes/calendar-sync/class-bbe-calendar-sync.php';
 
 /**
  * Main Bluebird Booking class.
@@ -105,6 +106,9 @@ final class Bluebird_Booking {
 
     /** @var BBE_Frontend */
     public $frontend;
+
+    /** @var BBE_Calendar_Sync */
+    public $calendar_sync;
 
     /**
      * Get single instance.
@@ -152,6 +156,7 @@ final class Bluebird_Booking {
         $this->notifications = new BBE_Notifications($this);
         $this->settings    = new BBE_Settings($this);
         $this->frontend    = new BBE_Frontend($this);
+        $this->calendar_sync = new BBE_Calendar_Sync($this);
         $this->admin       = new BBE_Admin($this);
     }
 

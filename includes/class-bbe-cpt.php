@@ -24,6 +24,8 @@ class BBE_CPT {
     const META_BATHROOMS      = '_bbe_bathrooms';
     const META_SUITE_SIZE     = '_bbe_suite_size_sqft';
     const META_RATE           = '_bbe_nightly_rate';
+    const META_AIRBNB_IMPORT_URL = '_bbe_airbnb_import_url';
+    const META_VRBO_IMPORT_URL   = '_bbe_vrbo_import_url';
 
     public function __construct($plugin) {
         $this->plugin = $plugin;
@@ -89,6 +91,7 @@ class BBE_CPT {
         $boxes = array(
             'bbe_suite_room'     => array(__('Suite Details', 'bluebird-booking'), 'render_room_box', 'normal', 'high'),
             'bbe_suite_details'  => array(__('Booking Details', 'bluebird-booking'), 'render_details_box', 'normal', 'high'),
+            'bbe_calendar_connections' => array(__('Calendar Connections', 'bluebird-booking'), 'render_calendar_connections_box', 'normal', 'default'),
         );
 
         foreach ($boxes as $id => $box) {
@@ -284,6 +287,51 @@ class BBE_CPT {
     }
 
     /**
+     * Calendar Connections: per-suite export and import settings.
+     */
+    public function render_calendar_connections_box($post) {
+        wp_nonce_field('bbe_suite_save', 'bbe_calendar_nonce');
+
+        $airbnb = get_post_meta($post->ID, self::META_AIRBNB_IMPORT_URL, true);
+        $vrbo = get_post_meta($post->ID, self::META_VRBO_IMPORT_URL, true);
+        $export_url = $this->plugin->calendar_sync
+            ? $this->plugin->calendar_sync->get_export_url($post->ID)
+            : add_query_arg('bbe_ical', $post->ID, home_url('/'));
+        ?>
+        <div class="bbe-mb bbe-mb-calendar">
+            <div class="bbe-mb-grid">
+                <div class="bbe-mb-field bbe-mb-field-wide">
+                    <label for="bbe_calendar_export_url"><?php esc_html_e('Export URL', 'bluebird-booking'); ?></label>
+                    <div class="bbe-calendar-url">
+                        <input type="url" id="bbe_calendar_export_url" readonly
+                               value="<?php echo esc_attr($export_url); ?>">
+                        <button type="button" class="button bbe-calendar-copy"
+                                data-bbe-copy-target="#bbe_calendar_export_url">
+                            <?php esc_html_e('Copy', 'bluebird-booking'); ?>
+                        </button>
+                    </div>
+                    <p class="bbe-mb-help"><?php esc_html_e('Add this URL to Airbnb or Vrbo to export this suite’s Bluebird bookings.', 'bluebird-booking'); ?></p>
+                </div>
+
+                <div class="bbe-mb-field">
+                    <label for="bbe_airbnb_import_url"><?php esc_html_e('Airbnb Import URL', 'bluebird-booking'); ?></label>
+                    <input type="url" id="bbe_airbnb_import_url" name="bbe_airbnb_import_url"
+                           class="widefat" value="<?php echo esc_attr($airbnb); ?>"
+                           placeholder="https://www.airbnb.com/calendar/ical/...">
+                </div>
+
+                <div class="bbe-mb-field">
+                    <label for="bbe_vrbo_import_url"><?php esc_html_e('Vrbo Import URL', 'bluebird-booking'); ?></label>
+                    <input type="url" id="bbe_vrbo_import_url" name="bbe_vrbo_import_url"
+                           class="widefat" value="<?php echo esc_attr($vrbo); ?>"
+                           placeholder="https://www.vrbo.com/icalendar/...">
+                </div>
+            </div>
+        </div>
+        <?php
+    }
+
+    /**
      * Gallery attachment IDs for a suite post.
      */
     private function get_gallery_ids($post_id) {
@@ -412,7 +460,7 @@ class BBE_CPT {
         // first is not something we should rely on.
         $nonce = '';
 
-        foreach (array('bbe_suite_nonce', 'bbe_details_nonce') as $field) {
+        foreach (array('bbe_suite_nonce', 'bbe_details_nonce', 'bbe_calendar_nonce') as $field) {
             if (!empty($_POST[$field])) {
                 $nonce = sanitize_text_field(wp_unslash($_POST[$field]));
                 break;
@@ -439,6 +487,21 @@ class BBE_CPT {
         if (isset($_POST['bbe_gallery'])) {
             $ids = array_filter(array_map('intval', explode(',', sanitize_text_field(wp_unslash($_POST['bbe_gallery'])))));
             update_post_meta($post_id, self::META_GALLERY, implode(',', $ids));
+        }
+
+        foreach (array(
+            'bbe_airbnb_import_url' => self::META_AIRBNB_IMPORT_URL,
+            'bbe_vrbo_import_url' => self::META_VRBO_IMPORT_URL,
+        ) as $field => $meta_key) {
+            if (!isset($_POST[$field])) {
+                continue;
+            }
+            $url = esc_url_raw(wp_unslash($_POST[$field]));
+            if ($url === '') {
+                delete_post_meta($post_id, $meta_key);
+            } else {
+                update_post_meta($post_id, $meta_key, $url);
+            }
         }
 
         // Ensure the property record exists. A newly created record starts with

@@ -18,6 +18,7 @@ class BBE_Activator {
         self::create_tables();
         self::set_default_options();
 
+        add_rewrite_rule('^bbe-ical/([^/]+)/?$', 'index.php?bbe_ical=$matches[1]', 'top');
         flush_rewrite_rules();
     }
 
