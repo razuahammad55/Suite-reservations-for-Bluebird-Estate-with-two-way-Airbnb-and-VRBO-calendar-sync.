@@ -42,6 +42,7 @@ class BBE_Admin {
         add_submenu_page('bbe-bookings', __('Bookings', 'bluebird-booking'), __('Bookings', 'bluebird-booking'), 'manage_options', 'bbe-bookings', array($this, 'render_bookings_page'));
         add_submenu_page('bbe-bookings', __('Calendar', 'bluebird-booking'), __('Calendar', 'bluebird-booking'), 'manage_options', 'bbe-calendar', array($this, 'render_calendar_page'));
         add_submenu_page('bbe-bookings', __('Blocked Dates', 'bluebird-booking'), __('Blocked Dates', 'bluebird-booking'), 'manage_options', 'bbe-blocked', array($this, 'render_blocked_page'));
+        add_submenu_page('bbe-bookings', __('Calendar Synchronization', 'bluebird-booking'), __('Calendar Synchronization', 'bluebird-booking'), 'manage_options', 'bbe-calendar-sync', array($this, 'render_calendar_sync_page'));
 
         // The Suites CPT already appears from registration; add Settings last.
         add_submenu_page('bbe-bookings', __('Settings', 'bluebird-booking'), __('Settings', 'bluebird-booking'), 'manage_options', 'bbe-settings', array($this->plugin->settings, 'render_settings_page'));
@@ -298,6 +299,27 @@ class BBE_Admin {
         $settings     = $this->plugin->settings->get_all();
 
         include BBE_PLUGIN_DIR . 'admin/views/blocked.php';
+    }
+
+    /**
+     * Calendar synchronization overview and sync action.
+     */
+    public function render_calendar_sync_page() {
+        if (!current_user_can('manage_options')) {
+            wp_die(esc_html__('You do not have sufficient permissions to access this page.', 'bluebird-booking'));
+        }
+
+        $message = '';
+        if (isset($_POST['bbe_sync_calendars'])) {
+            check_admin_referer('bbe_calendar_sync', 'bbe_calendar_sync_nonce');
+            $this->plugin->calendar_sync->sync_all();
+            $message = __('Calendar synchronization completed.', 'bluebird-booking');
+        }
+
+        $properties = $this->plugin->properties->get_all();
+        $last_sync = get_option('bbe_calendar_last_sync', '');
+        $sync_results = get_option('bbe_calendar_last_sync_results', array());
+        include BBE_PLUGIN_DIR . 'admin/views/calendar-sync.php';
     }
 
     /* ---------------------------------------------------------------------

@@ -28,6 +28,34 @@
         $btn.prop('disabled', false).html($btn.data('bbe-original'));
     }
 
+    /* ------------------------------------------------ calendar connections */
+
+    $(document).on('click', '.bbe-calendar-copy', function () {
+        var $button = $(this);
+        var selector = $button.data('bbe-copy-target');
+        var input = selector ? document.querySelector(selector) : null;
+        if (!input) {
+            return;
+        }
+
+        var copy = function () {
+            $button.text('Copied');
+            window.setTimeout(function () {
+                $button.text('Copy');
+            }, 1500);
+        };
+
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(input.value).then(copy);
+        } else {
+            input.removeAttribute('readonly');
+            input.select();
+            document.execCommand('copy');
+            input.setAttribute('readonly', 'readonly');
+            copy();
+        }
+    });
+
     /* ------------------------------------------------------------------ modal */
 
     function openModal(html) {
